@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Answer Evaluation Engine</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --primary: #0f172a;
+            --border: #e2e8f0;
+            --accent: #10b981;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        textarea {
+            width: 100%;
+            height: 90px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #334155;
+        }
+
+        .result-box {
+            margin-top: 30px;
+            border-top: 2px dashed var(--border);
+            padding-top: 25px;
+        }
+
+        .score-display {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--accent);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .feedback-card {
+            background-color: var(--bg-color);
+            padding: 15px;
+            border-left: 4px solid var(--primary);
+            border-radius: 4px;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+
+        th {
+            background-color: var(--bg-color);
+            font-weight: 600;
+            text-align: left;
+            color: var(--text-muted);
+        }
+
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td:last-child, th:last-child {
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Answer Evaluation Engine</h2>
+
+    <div class="form-group">
+        <label for="question">Question</label>
+        <textarea id="question" placeholder="e.g., Explain Machine Learning and its Types"></textarea>
+    </div>
+
+    <div class="form-group">
+        <label for="answer">Student Answer</label>
+        <textarea id="answer" placeholder="Enter student's response here..."></textarea>
+    </div>
+
+    <button onclick="evaluateAnswer()">Evaluate Answer</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+async function evaluateAnswer() {
+    const question = document.getElementById("question").value;
+    const answer = document.getElementById("answer").value;
+
+    if (!question || !answer) {
+        alert("Please fill out both fields.");
+        return;
+    }
+
+    try {
+        const response = await fetch("/evaluate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question, answer })
+        });
+
+        if (!response.ok) throw new Error("Server error");
+        const data = await response.json();
+
+        let rowsHTML = "";
+        data.concept_scores.forEach(item => {
+            rowsHTML += `
+                <tr>
+                    <td>${item.concept}</td>
+                    <td><strong>${item.score} / 10</strong></td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("result").innerHTML = `
+            <div class="result-box">
+                <div class="score-display">Total Score: ${data.total_score}/10</div>
+                <div class="feedback-card">
+                    <strong>Feedback:</strong> ${data.feedback}
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Concept Breakdown</th>
+                            <th>Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHTML}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    } catch (error) {
+        alert("Evaluation failed. Make sure your backend server is running.");
+    }
+}
+</script>
+
+</body>
+</html>
